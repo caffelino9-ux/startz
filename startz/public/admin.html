@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin – STARTZ</title><link rel="stylesheet" href="/style.css"></head><body>
+<header></header><main id="m"></main>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const u = await header();
+  if (!u || u.role !== 'admin') return $('#m').innerHTML = `<div style="max-width:380px;margin:30px auto" class="card pad"><h2 style="margin-top:0">Admin login</h2>
+    <form id="f"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required>
+    <p><button class="btn">Log in</button></p><div id="e"></div></form></div>`,
+    $('#f').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/login', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+      if (r.role !== 'admin') { await api('/api/logout', { method: 'POST' }); throw new Error('Not an admin account'); } location.reload(); } catch (x) { show($('#e'), x.message); } };
+  load();
+})();
+async function load() {
+  const { brands, totals: t } = await api('/api/admin/overview');
+  const meta = await api('/api/meta'), fee = meta.fee;
+  const nudge = brands.filter(b => b.needsNudge);
+  const msgFor = b => {
+    const when = b.daysLeft > 0 ? `ends in ${b.daysLeft} day${b.daysLeft === 1 ? '' : 's'}` : 'has ended';
+    const stats = `${b.views} page views, ${b.qr_scans} QR scans and ${b.contacts} customer enquiries`;
+    const mid = b.contacts > 0 ? `Customers are reaching out to you directly, which is exactly what STARTZ is for.`
+      : `Enquiries take a little time. Sharing your QR code on your Instagram bio, WhatsApp status and product packaging usually helps.`;
+    return `Hi ${b.name}! A quick update from STARTZ: so far your brand page has had ${stats}. ${mid} Your free period ${when}. To keep your page live, renew for ₹${fee.amount} for ${fee.months} months. Reply here and I'll help you renew.`;
+  };
+  const nudgeHtml = nudge.length ? `<div class="card pad" style="margin-bottom:16px"><b>Needs a nudge (${nudge.length})</b>
+    <p class="mu" style="margin:4px 0 10px">These brands' periods end within ${10} days or just ended. The message opens in WhatsApp ready to send; you press send yourself.</p>
+    ${nudge.map(b => `<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><div style="flex:1"><b>${esc(b.name)}</b>
+      <div class="mu">${b.daysLeft > 0 ? b.daysLeft + ' days left' : 'ended'} · ${b.views} views · ${b.qr_scans} QR scans · ${b.contacts} enquiries</div></div>
+      ${(b.whatsapp || '').replace(/\D/g, '') ? `<a class="btn sm wa" target="_blank" rel="noopener" data-n="${b.id}" href="https://wa.me/${b.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msgFor(b))}">Open in WhatsApp</a>`
+      : `<button class="btn sm alt" data-c="${b.id}">Copy message</button>`}</div>`).join('')}</div>` : '';
+  $('#m').innerHTML = nudgeHtml + `<div class="row"><h1 style="margin:0">Admin dashboard</h1><span class="sp"></span><a class="btn sm alt" href="/api/admin/backup">Download backup</a></div>
+  <div class="stats"><div class="stat"><b>${t.sellers}</b>Sellers</div><div class="stat"><b>${t.pending}</b>Awaiting approval</div><div class="stat"><b>${t.live}</b>Live brands</div><div class="stat"><b>${t.views}</b>Page views</div><div class="stat"><b>${t.contacts}</b>Contact clicks</div></div>
+  <table><tr><th>Brand</th><th>Seller</th><th>Status</th><th>Products</th><th>Views / Contacts</th><th>Paid until</th><th>Actions</th></tr>
+  ${brands.map(b => `<tr><td><a href="/brand.html?b=${encodeURIComponent(b.slug)}" target="_blank">${esc(b.name)}</a><div class="mu">${esc(b.category)} · ${esc(b.city)}</div></td>
+    <td>${esc(b.email)}<div class="mu">${esc(b.whatsapp || b.phone)}</div>${b.reset_requested ? '<span class="tag pending">reset requested</span>' : ''}</td><td><span class="tag ${b.live ? 'live' : esc(b.status)}">${b.live ? 'live' : esc(b.status)}</span></td>
+    <td>${b.products}</td><td>${b.views} / ${b.contacts}</td><td>${b.paid_until ? new Date(b.paid_until).toLocaleDateString() : '—'}</td>
+    <td><div class="row">${b.status !== 'approved' ? `<button class="btn sm" data-a="approve" data-id="${b.id}">Approve</button>` : ''}
+    ${b.status !== 'rejected' ? `<button class="btn sm alt" data-a="reject" data-id="${b.id}">Reject</button>` : ''}
+    <button class="btn sm alt" data-a="mark-paid" data-id="${b.id}">Mark paid</button>
+    <button class="btn sm alt" data-r="${b.user_id}">Reset link</button>
+    <button class="btn sm bad" data-a="delete" data-id="${b.id}">Delete</button></div></td></tr>`).join('') || '<tr><td colspan="7" class="mu">No brands yet.</td></tr>'}</table>`;
+  // Opening the WhatsApp link marks the brand as nudged (hides it from the list on next refresh)
+  document.querySelectorAll('[data-n]').forEach(x => x.addEventListener('click', () => {
+    api(`/api/admin/brands/${x.dataset.n}/nudged`, { method: 'POST' }).then(() => setTimeout(load, 800)); }));
+  document.querySelectorAll('[data-c]').forEach(x => x.onclick = async () => {
+    const b = brands.find(y => y.id == x.dataset.c); prompt('This brand has no WhatsApp number. Copy the message and send it another way:', msgFor(b));
+    await api(`/api/admin/brands/${b.id}/nudged`, { method: 'POST' }); load(); });
+  document.querySelectorAll('[data-r]').forEach(x => x.onclick = async () => {
+    try { const r = await api(`/api/admin/users/${x.dataset.r}/reset-link`, { method: 'POST' });
+      prompt(`One-time reset link (valid ${r.minutes} min). Copy it and send it to the seller yourself:`, r.link); load(); } catch (e) { alert(e.message); } });
+  document.querySelectorAll('[data-a]').forEach(x => x.onclick = async () => {
+    const a = x.dataset.a;
+    if (a === 'delete' && !confirm('Permanently delete this brand and its products?')) return;
+    if (a === 'mark-paid' && !confirm('Confirm you received the platform fee. This extends the live period.')) return;
+    await api(`/api/admin/brands/${x.dataset.id}/${a}`, { method: 'POST' }); load(); });
+}
+</script></body></html>

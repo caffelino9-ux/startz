@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STARTZ – Discover What's Next</title><link rel="stylesheet" href="/style.css"></head><body>
+<header></header>
+<main>
+  <section class="hero"><h1>Discover new Indian brands</h1>
+  <p>Handmade, homegrown and just-getting-started. Find small brands and contact the founders directly on WhatsApp.</p></section>
+  <div class="filters"><input id="q" placeholder="Search brands, cities…"><select id="cat"><option value="">All categories</option></select></div>
+  <div id="list" class="grid"></div><p id="empty" class="mu" hidden>No brands found yet. Be the first — <a href="/seller.html">list your brand</a>.</p>
+</main>
+<script src="/common.js"></script>
+<script>
+header();
+api('/api/meta').then(m => m.categories.forEach(c => $('#cat').insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`)));
+let t;
+async function load() {
+  const brands = await api(`/api/brands?q=${encodeURIComponent($('#q').value)}&category=${encodeURIComponent($('#cat').value)}`);
+  $('#empty').hidden = brands.length > 0;
+  $('#list').innerHTML = brands.map(b => `<a class="card bc" href="/brand.html?b=${encodeURIComponent(b.slug)}">
+    <div class="cover" style="${b.cover ? `background-image:url('${img(b.cover)}')` : ''}">${b.cover ? '' : 'No photo'}</div>
+    <div class="in"><div class="av" style="${b.logo ? `background-image:url('${img(b.logo)}')` : ''}"></div>
+    <div><b>${esc(b.name)}</b><div class="mu">${esc(b.category)} · ${esc(b.city)}</div></div></div></a>`).join('');
+}
+$('#q').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+$('#cat').onchange = load; load();
+</script></body></html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brand – STARTZ</title><link rel="stylesheet" href="/style.css"></head><body>
+<header></header><main id="m">Loading…</main>
+<script src="/common.js"></script>
+<script>
+header();
+const p = new URLSearchParams(location.search), slug = p.get('b');
+api(`/api/brands/${encodeURIComponent(slug)}${p.get('src') === 'qr' ? '?src=qr' : ''}`).then(b => {
+  document.title = `${b.name} – STARTZ`;
+  const g = t => `/go/${encodeURIComponent(b.slug)}/${t}`;
+  $('#m').innerHTML = `<div class="bh"><div class="av" style="${b.logo ? `background-image:url('${img(b.logo)}')` : ''}"></div>
+    <div><h1 style="margin:0">${esc(b.name)}</h1><div class="mu">${b.founder ? 'by ' + esc(b.founder) + ' · ' : ''}${esc(b.category)}${b.city ? ' · ' + esc(b.city) : ''}</div></div></div>
+    <p>${esc(b.description).replace(/\n/g, '<br>')}</p>
+    <div class="row">${b.whatsapp ? `<a class="btn wa" href="${g('whatsapp')}">Chat on WhatsApp</a>` : ''}${b.phone ? `<a class="btn alt" href="${g('call')}">Call</a>` : ''}</div>
+    <h2>Products</h2><div class="grid">${b.products.map(x => `<div class="card"><div class="cover" style="background-image:url('${img(x.image)}')"></div>
+      <div class="in" style="padding:12px;display:block"><b>${esc(x.name)}</b><div class="pr">${money(x.price)}</div><div class="mu">${esc(x.description)}</div></div></div>`).join('') || '<p class="mu">No products yet.</p>'}</div>
+    <p class="mu" style="margin-top:30px">Orders, payments and delivery are handled directly with the seller. STARTZ does not take part in transactions.</p>`;
+}).catch(e => $('#m').innerHTML = `<div class="msg">${esc(e.message)}</div><a href="/">Back to home</a>`);
+</script></body></html>

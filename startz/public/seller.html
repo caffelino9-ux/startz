@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller – STARTZ</title><link rel="stylesheet" href="/style.css"></head><body>
+<header></header><main id="m"></main>
+<script src="/common.js"></script>
+<script>
+let meta;
+(async () => { meta = await api('/api/meta'); const u = await header(); u ? (u.role === 'admin' ? location.href = '/admin.html' : dash()) : auth(); })();
+
+function auth() {
+  $('#m').innerHTML = `<div style="max-width:420px;margin:30px auto" class="card pad">
+    <h2 style="margin-top:0">Showcase your brand on STARTZ</h2>
+    <p class="mu">No website needed. Get a brand page and a QR code customers can scan.</p>
+    <div class="tabs"><button class="btn" id="tl">Log in</button><button class="btn alt" id="tr">Create account</button></div>
+    <form id="f"><label>Email</label><input name="email" type="email" required>
+    <label>Password (min 8 characters)</label><input name="password" type="password" required minlength="8">
+    <p><button class="btn" id="go">Log in</button></p><div id="e"></div></form>
+    <p class="mu" id="fg"><a href="#" id="fl">Forgot password?</a></p></div>`;
+  let mode = 'login';
+  const set = m => { mode = m; $('#tl').className = 'btn' + (m === 'login' ? '' : ' alt'); $('#tr').className = 'btn' + (m === 'register' ? '' : ' alt'); $('#go').textContent = m === 'login' ? 'Log in' : 'Create account'; };
+  $('#tl').onclick = () => set('login'); $('#tr').onclick = () => set('register');
+  $('#fl').onclick = async e => { e.preventDefault();
+    const email = $('#f [name=email]').value.trim();
+    if (!email) return show($('#e'), 'Type your email above first, then click Forgot password.');
+    try { await api('/api/forgot', { method: 'POST', body: { email } });
+      show($('#e'), 'Request sent. The STARTZ team will send you a reset link (usually on WhatsApp). The link works for 1 hour.', true); } catch (x) { show($('#e'), x.message); } };
+  $('#f').onsubmit = async e => { e.preventDefault();
+    try { const r = await api('/api/' + mode, { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); location.href = r.role === 'admin' ? '/admin.html' : '/seller.html'; }
+    catch (x) { show($('#e'), x.message); } };
+}
+
+async function dash(note) {
+  const d = await api('/api/seller/brand'), b = d.brand;
+  const catOpts = sel => meta.categories.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  let html = '';
+  if (b) {
+    const live = b.live;
+    html += `<div class="row"><h1 style="margin:0">${esc(b.name)}</h1><span class="tag ${live ? 'live' : esc(b.status)}">${live ? 'live' : esc(b.status)}</span></div>`;
+    if (b.status === 'draft') html += `<div class="msg info">Add your logo and at least one product, then submit for approval.</div>`;
+    if (b.status === 'pending') html += `<div class="msg info">Under review. We'll approve genuine brands quickly.${meta.trialDays ? ` Your first ${meta.trialDays} days are free.` : ''}</div>`;
+    if (b.status === 'rejected') html += `<div class="msg">Your brand wasn't approved. Update your details and submit again.</div>`;
+    if (b.status === 'approved' && !live) html += `<div class="msg info">Your page is offline${b.paid_until ? ' (your period has ended)' : ''}. To ${b.paid_until ? 'bring it back' : 'go live'}, pay the platform fee of ₹${meta.fee.amount} for ${meta.fee.months} months (UPI/WhatsApp to the STARTZ team). We'll activate your page after payment.</div>`;
+    if (live) { const left = Math.ceil((new Date(b.paid_until) - Date.now()) / 86400000);
+      if (left <= 10) html += `<div class="msg info">Your page stays live for ${left} more day${left === 1 ? '' : 's'}. To keep it live, renew for ₹${meta.fee.amount} per ${meta.fee.months} months (UPI/WhatsApp to the STARTZ team).</div>`; }
+    if (b.status === 'approved') html += `<div class="card pad"><b>Your QR code</b><p class="mu">Print it or share it. Customers scan it to see your brand page. ${live ? '' : '(Page goes public once the fee is paid.)'}</p>
+      <img class="qr" src="/api/qr/${encodeURIComponent(b.slug)}.png" alt="QR"><p class="row"><a class="btn sm" download="${esc(b.slug)}-qr.png" href="/api/qr/${encodeURIComponent(b.slug)}.png">Download QR</a>
+      <a class="btn sm alt" href="/brand.html?b=${encodeURIComponent(b.slug)}" target="_blank">View my page</a></p>${live ? `<p class="mu">Live until ${new Date(b.paid_until).toLocaleDateString()}. To keep your page live after that, renew for ₹${meta.fee.amount} per ${meta.fee.months} months.</p>` : ''}</div>`;
+    const s = d.stats;
+    html += `<div class="stats"><div class="stat"><b>${s.views}</b>Page views</div><div class="stat"><b>${s.qr_scans}</b>QR scans</div><div class="stat"><b>${s.whatsapp}</b>WhatsApp enquiries</div><div class="stat"><b>${s.calls}</b>Calls</div></div>`;
+  } else html += `<h1>Set up your brand</h1>`;
+  html += `<div class="two"><div class="card pad"><h3 style="margin-top:0">Brand profile</h3><form id="bf">
+    <label>Brand name *</label><input name="name" required value="${esc(b?.name)}"><label>Founder name</label><input name="founder" value="${esc(b?.founder)}">
+    <label>Category</label><select name="category">${catOpts(b?.category)}</select><label>City</label><input name="city" value="${esc(b?.city)}">
+    <label>Brand story</label><textarea name="description">${esc(b?.description)}</textarea>
+    <label>WhatsApp number (with country code, e.g. 919876543210)</label><input name="whatsapp" value="${esc(b?.whatsapp)}">
+    <label>Phone number</label><input name="phone" value="${esc(b?.phone)}">
+    <label>Logo ${b?.logo ? '(upload to replace)' : '*'}</label><input name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+    <p><button class="btn">Save profile</button></p><div id="be"></div></form></div>`;
+  if (b) {
+    html += `<div class="card pad"><h3 style="margin-top:0">Add a product</h3><form id="pf"><label>Name *</label><input name="name" required>
+      <label>Price (₹)</label><input name="price" type="number" min="0" step="any"><label>Description</label><textarea name="description"></textarea>
+      <label>Photo * (JPG/PNG/WebP, max 3 MB)</label><input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+      <p><button class="btn">Add product</button></p><div id="pe"></div></form></div>`;
+  }
+  html += `</div>`;
+  if (b) {
+    html += `<h3>Your products (${d.products.length})</h3><div class="grid">${d.products.map(p => `<div class="card"><div class="cover" style="background-image:url('${img(p.image)}')"></div>
+      <div style="padding:12px"><b>${esc(p.name)}</b> ${p.hidden ? '<span class="tag">hidden</span>' : ''}<div class="pr">${money(p.price)}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm alt" data-e="${p.id}">Edit</button><button class="btn sm alt" data-h="${p.id}">${p.hidden ? 'Show' : 'Hide'}</button><button class="btn sm bad" data-d="${p.id}">Delete</button></div></div></div>`).join('')}</div>`;
+    if (b.status !== 'approved' && b.status !== 'pending') html += `<p><button class="btn" id="sub">Submit for approval</button></p><div id="se"></div>`;
+  }
+  $('#m').innerHTML = html;
+  if (note) $('#be').innerHTML = `<div class="msg ok">${esc(note)}</div>`;
+
+  $('#bf').onsubmit = async e => { e.preventDefault(); try { await api('/api/seller/brand', { method: 'POST', body: new FormData(e.target) }); dash('Saved'); } catch (x) { show($('#be'), x.message); } };
+  if ($('#pf')) $('#pf').onsubmit = async e => { e.preventDefault(); try { await api('/api/seller/products', { method: 'POST', body: new FormData(e.target) }); dash(); } catch (x) { show($('#pe'), x.message); } };
+  if ($('#sub')) $('#sub').onclick = async () => { try { await api('/api/seller/submit', { method: 'POST' }); dash(); } catch (x) { show($('#se'), x.message); } };
+  const prod = id => d.products.find(p => p.id == id);
+  document.querySelectorAll('[data-d]').forEach(x => x.onclick = async () => { if (confirm('Delete this product?')) { await api('/api/seller/products/' + x.dataset.d, { method: 'DELETE' }); dash(); } });
+  document.querySelectorAll('[data-h]').forEach(x => x.onclick = async () => { const p = prod(x.dataset.h); await api('/api/seller/products/' + p.id, { method: 'PUT', body: { ...p, hidden: !p.hidden } }); dash(); });
+  document.querySelectorAll('[data-e]').forEach(x => x.onclick = async () => { const p = prod(x.dataset.e);
+    const name = prompt('Product name', p.name); if (name == null) return; const price = prompt('Price (₹)', p.price ?? ''); if (price == null) return;
+    await api('/api/seller/products/' + p.id, { method: 'PUT', body: { ...p, name, price } }); dash(); });
+}
+</script></body></html>

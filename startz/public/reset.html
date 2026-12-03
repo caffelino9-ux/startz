@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset password – STARTZ</title><link rel="stylesheet" href="/style.css"></head><body>
+<header></header><main id="m"></main>
+<script src="/common.js"></script>
+<script>
+header();
+const t = new URLSearchParams(location.search).get('t') || '';
+api('/api/reset/' + encodeURIComponent(t)).then(r => {
+  if (!r.valid) return $('#m').innerHTML = `<div style="max-width:420px;margin:30px auto" class="card pad"><div class="msg">This reset link is invalid or has expired.</div><a href="/seller.html">Back to login</a></div>`;
+  $('#m').innerHTML = `<div style="max-width:420px;margin:30px auto" class="card pad"><h2 style="margin-top:0">Choose a new password</h2>
+    <form id="f"><label>New password (min 8 characters)</label><input name="password" type="password" minlength="8" required>
+    <p><button class="btn">Save password</button></p><div id="e"></div></form></div>`;
+  $('#f').onsubmit = async e => { e.preventDefault();
+    try { await api('/api/reset/' + encodeURIComponent(t), { method: 'POST', body: { password: e.target.password.value } });
+      $('#m').innerHTML = `<div style="max-width:420px;margin:30px auto" class="card pad"><div class="msg ok">Password updated.</div><a class="btn" href="/seller.html">Log in</a></div>`; }
+    catch (x) { show($('#e'), x.message); } };
+});
+</script></body></html>
