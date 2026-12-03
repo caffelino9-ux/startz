@@ -309,6 +309,10 @@ app.post('/api/admin/users/:id/reset-link', needLogin, needAdmin, wrap((req, res
   res.json({ link: `${BASE_URL}/reset.html?t=${token}`, minutes: RESET_MINUTES });
 }));
 
+// Alex voice page: admin only, so strangers can't talk to the agent (it uses your ElevenLabs credits)
+app.get('/alex', (req, res) => req.session.user?.role === 'admin'
+  ? res.sendFile(path.join(__dirname, 'private', 'alex.html')) : res.redirect('/admin.html'));
+
 // One zip with a consistent database snapshot plus all uploaded photos
 app.get('/api/admin/backup', needLogin, needAdmin, wrap((req, res) => {
   const snap = path.join(dataDir, `snapshot-${crypto.randomBytes(6).toString('hex')}.db`);

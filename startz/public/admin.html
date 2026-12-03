@@ -29,7 +29,7 @@ async function load() {
       <div class="mu">${b.daysLeft > 0 ? b.daysLeft + ' days left' : 'ended'} · ${b.views} views · ${b.qr_scans} QR scans · ${b.contacts} enquiries</div></div>
       ${(b.whatsapp || '').replace(/\D/g, '') ? `<a class="btn sm wa" target="_blank" rel="noopener" data-n="${b.id}" href="https://wa.me/${b.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msgFor(b))}">Open in WhatsApp</a>`
       : `<button class="btn sm alt" data-c="${b.id}">Copy message</button>`}</div>`).join('')}</div>` : '';
-  $('#m').innerHTML = nudgeHtml + `<div class="row"><h1 style="margin:0">Admin dashboard</h1><span class="sp"></span><a class="btn sm alt" href="/api/admin/backup">Download backup</a></div>
+  $('#m').innerHTML = nudgeHtml + `<div class="row"><h1 style="margin:0">Admin dashboard</h1><span class="sp"></span><a class="btn sm" href="/alex">Talk to Alex</a> <a class="btn sm alt" href="/api/admin/backup">Download backup</a></div>
   <div class="stats"><div class="stat"><b>${t.sellers}</b>Sellers</div><div class="stat"><b>${t.pending}</b>Awaiting approval</div><div class="stat"><b>${t.live}</b>Live brands</div><div class="stat"><b>${t.views}</b>Page views</div><div class="stat"><b>${t.contacts}</b>Contact clicks</div></div>
   <table><tr><th>Brand</th><th>Seller</th><th>Status</th><th>Products</th><th>Views / Contacts</th><th>Paid until</th><th>Actions</th></tr>
   ${brands.map(b => `<tr><td><a href="/brand.html?b=${encodeURIComponent(b.slug)}" target="_blank">${esc(b.name)}</a><div class="mu">${esc(b.category)} · ${esc(b.city)}</div></td>
