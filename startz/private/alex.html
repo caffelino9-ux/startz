@@ -5,41 +5,81 @@
 .tab2{background:#fff;color:var(--p);border:2px solid var(--bd);border-radius:14px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;min-width:150px}
 .tab2 small{display:block;font-weight:400;font-size:13px;color:var(--mu)}
 .tab2.on{background:var(--p);color:#fff;border-color:var(--p)}.tab2.on small{color:#e9ddff}
+#board{background:#fff;border:2px solid var(--bd);border-radius:18px;margin-top:18px;overflow:hidden;text-align:left}
+#bh{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#f4effc;border-bottom:1px solid var(--bd)}
+#bh b{font-size:18px;flex:1}
+#bb{padding:16px;min-height:200px}
+.empty{color:var(--mu);text-align:center;padding:50px 10px}
+.sec{margin-bottom:22px}.sec h3{margin:0 0 4px;font-size:20px;color:var(--pd)}
+.by{font-size:12px;color:var(--mu);margin-bottom:10px}
+.pt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin:8px 0;background:var(--bg);border:1px solid var(--bd);border-radius:12px;opacity:0;transform:translateY(8px);animation:in .45s forwards}
+.pt i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--p);color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+@keyframes in{to{opacity:1;transform:none}}
 </style></head><body>
 <header></header>
-<main style="max-width:640px;text-align:center">
+<main style="max-width:780px;text-align:center">
   <h1 style="margin-bottom:6px">Talk to Alex and her team</h1>
-  <p class="mu">Alex is the head of the team. She asks Maya (marketing research) and Raj (logistics) for help when your question needs an expert. Pick who to talk to, click the button at the bottom right, allow your microphone, and start talking. You can also type.</p>
+  <p class="mu">Alex is the head of the team. She asks Maya (marketing research) and Raj (logistics) for help, and writes the key points on the board while she talks. Pick who to talk to, click the button at the bottom right, allow your microphone, and start talking. You can also type.</p>
 
   <div class="tabs2">
-    <button class="tab2 on" data-id="agent_6101m8yfr735emaaana10qf72ypm" data-about="Alex, your AI co-founder and head of the team. Strategy, pricing, product and everything else.">Alex<small>Head of team</small></button>
-    <button class="tab2" data-id="agent_5001m90zvv5feeha5chvg22e25w7" data-about="Maya, marketing research. First sellers and customers, Startz versus Instagram, competitors, pricing tests, outreach. She cannot browse the internet, so she won't invent numbers.">Maya<small>Marketing research</small></button>
-    <button class="tab2" data-id="agent_3501m90zvxp3fvwr6ejz66mbba9d" data-about="Raj, logistics. Delivery for small home sellers in India: couriers, packaging, shipping costs, cash on delivery, returns. Check current courier prices yourself, he won't guess them.">Raj<small>Logistics and delivery</small></button>
+    <button class="tab2 on" data-name="Alex" data-id="agent_6101m8yfr735emaaana10qf72ypm" data-about="Alex, your AI co-founder and head of the team. Strategy, pricing, product and everything else.">Alex<small>Head of team</small></button>
+    <button class="tab2" data-name="Maya" data-id="agent_5001m90zvv5feeha5chvg22e25w7" data-about="Maya, marketing research. First sellers and customers, Startz versus Instagram, competitors, pricing tests, outreach. She cannot browse the internet, so she won't invent numbers.">Maya<small>Marketing research</small></button>
+    <button class="tab2" data-name="Raj" data-id="agent_3501m90zvxp3fvwr6ejz66mbba9d" data-about="Raj, logistics. Delivery for small home sellers in India: couriers, packaging, shipping costs, cash on delivery, returns. Check current courier prices yourself, he won't guess them.">Raj<small>Logistics and delivery</small></button>
   </div>
   <p class="mu" id="about"></p>
 
-  <div class="card pad" style="text-align:left;margin-top:20px">
-    <b>Try asking</b>
-    <ul class="mu" style="margin:8px 0 0">
-      <li>Alex: What should I charge sellers after the free trial?</li>
-      <li>Maya: How do I get my first 20 sellers?</li>
-      <li>Raj: How should a home jewellery seller ship orders?</li>
-    </ul>
+  <div id="board">
+    <div id="bh"><b>Board</b><button class="btn sm alt" id="copy">Copy</button><button class="btn sm alt" id="clear">Clear</button></div>
+    <div id="bb"><div class="empty">The board is empty.<br>Try "How can I grow Startz?" and the notes will appear here while she talks.</div></div>
   </div>
-  <p class="mu" style="margin-top:20px">The team only knows your idea file and what you tell them. They can't see or change the website. For building, come back to Claude Code. Switching tabs ends the current conversation.</p>
+
+  <p class="mu" style="margin-top:20px">The team only knows your idea file and what you tell them. They can't see or change the website. For building, come back to Claude Code. Switching tabs ends the current conversation but keeps the board.</p>
 </main>
 <div id="slot"></div>
 <script src="https://unpkg.com/@elevenlabs/convai-widget-embed@0.29.0" async type="text/javascript"></script>
 <script src="/common.js"></script>
 <script>
 header();
+const bb = $('#bb');
+let current = 'Alex';
+function showOnBoard(p) {
+  p = p || {};
+  const title = String(p.title || 'Notes').slice(0, 120);
+  let pts = Array.isArray(p.points) ? p.points : String(p.points || '').split(/\r?\n/);
+  pts = pts.map(s => String(s).replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 8);
+  if (!pts.length) return 'Nothing to show';
+  if (p.mode !== 'add' || bb.querySelector('.empty')) bb.innerHTML = '';
+  const sec = document.createElement('div'); sec.className = 'sec';
+  const h = document.createElement('h3'); h.textContent = title; sec.appendChild(h);
+  const by = document.createElement('div'); by.className = 'by'; by.textContent = 'from ' + current; sec.appendChild(by);
+  bb.appendChild(sec);
+  pts.forEach((line, i) => { // appear one by one, like she is writing
+    const d = document.createElement('div'); d.className = 'pt'; d.style.animationDelay = (i * 0.6) + 's';
+    const n = document.createElement('i'); n.textContent = i + 1;
+    const s = document.createElement('span'); const k = line.indexOf(':');
+    if (k > 0 && k < 60) { const b = document.createElement('b'); b.textContent = line.slice(0, k + 1); s.appendChild(b); s.appendChild(document.createTextNode(line.slice(k + 1))); }
+    else s.textContent = line;
+    d.appendChild(n); d.appendChild(s); sec.appendChild(d);
+  });
+  sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  return 'Shown on the board';
+}
+window.showOnBoard = showOnBoard;
+$('#clear').onclick = () => { bb.innerHTML = '<div class="empty">The board is empty.</div>'; };
+$('#copy').onclick = async () => {
+  const t = [...bb.querySelectorAll('.sec')].map(s => s.querySelector('h3').textContent + '\n' + [...s.querySelectorAll('.pt span')].map((x, i) => (i + 1) + '. ' + x.textContent.trim()).join('\n')).join('\n\n');
+  try { await navigator.clipboard.writeText(t); $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1500); } catch {}
+};
+
 const tabs = [...document.querySelectorAll('.tab2')];
 function pick(t) {
+  current = t.dataset.name;
   tabs.forEach(x => x.classList.toggle('on', x === t));
   $('#about').textContent = t.dataset.about;
   const slot = $('#slot'); slot.innerHTML = '';
   const w = document.createElement('elevenlabs-convai');
   w.setAttribute('agent-id', t.dataset.id);
+  w.addEventListener('elevenlabs-convai:call', e => { e.detail.config.clientTools = { show_on_board: async params => showOnBoard(params) }; });
   slot.appendChild(w);
 }
 tabs.forEach(t => t.onclick = () => pick(t));
