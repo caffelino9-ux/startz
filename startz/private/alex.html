@@ -1,20 +1,48 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alex – your co-founder</title><link rel="stylesheet" href="/style.css"></head><body>
+<title>Alex and team – STARTZ</title><link rel="stylesheet" href="/style.css">
+<style>
+.tabs2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0 8px}
+.tab2{background:#fff;color:var(--p);border:2px solid var(--bd);border-radius:14px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;min-width:150px}
+.tab2 small{display:block;font-weight:400;font-size:13px;color:var(--mu)}
+.tab2.on{background:var(--p);color:#fff;border-color:var(--p)}.tab2.on small{color:#e9ddff}
+</style></head><body>
 <header></header>
 <main style="max-width:640px;text-align:center">
-  <h1 style="margin-bottom:6px">Talk to Alex</h1>
-  <p class="mu">Your AI co-founder for Startz. Click the button at the bottom right, allow your microphone, and start talking. You can also type.</p>
+  <h1 style="margin-bottom:6px">Talk to Alex and her team</h1>
+  <p class="mu">Alex is the head of the team. She asks Maya (marketing research) and Raj (logistics) for help when your question needs an expert. Pick who to talk to, click the button at the bottom right, allow your microphone, and start talking. You can also type.</p>
+
+  <div class="tabs2">
+    <button class="tab2 on" data-id="agent_6101m8yfr735emaaana10qf72ypm" data-about="Alex, your AI co-founder and head of the team. Strategy, pricing, product and everything else.">Alex<small>Head of team</small></button>
+    <button class="tab2" data-id="agent_5001m90zvv5feeha5chvg22e25w7" data-about="Maya, marketing research. First sellers and customers, Startz versus Instagram, competitors, pricing tests, outreach. She cannot browse the internet, so she won't invent numbers.">Maya<small>Marketing research</small></button>
+    <button class="tab2" data-id="agent_3501m90zvxp3fvwr6ejz66mbba9d" data-about="Raj, logistics. Delivery for small home sellers in India: couriers, packaging, shipping costs, cash on delivery, returns. Check current courier prices yourself, he won't guess them.">Raj<small>Logistics and delivery</small></button>
+  </div>
+  <p class="mu" id="about"></p>
+
   <div class="card pad" style="text-align:left;margin-top:20px">
     <b>Try asking</b>
     <ul class="mu" style="margin:8px 0 0">
-      <li>What should I charge sellers after the free trial?</li>
-      <li>How do I get my first 20 sellers?</li>
-      <li>Why would a seller choose Startz over Instagram?</li>
+      <li>Alex: What should I charge sellers after the free trial?</li>
+      <li>Maya: How do I get my first 20 sellers?</li>
+      <li>Raj: How should a home jewellery seller ship orders?</li>
     </ul>
   </div>
-  <p class="mu" style="margin-top:20px">Alex only knows your idea file and what you tell her. She can't see or change the website. For building, come back to Claude Code.</p>
+  <p class="mu" style="margin-top:20px">The team only knows your idea file and what you tell them. They can't see or change the website. For building, come back to Claude Code. Switching tabs ends the current conversation.</p>
 </main>
-<elevenlabs-convai agent-id="agent_6101m8yfr735emaaana10qf72ypm"></elevenlabs-convai>
+<div id="slot"></div>
 <script src="https://unpkg.com/@elevenlabs/convai-widget-embed@0.29.0" async type="text/javascript"></script>
-<script src="/common.js"></script><script>header();</script>
+<script src="/common.js"></script>
+<script>
+header();
+const tabs = [...document.querySelectorAll('.tab2')];
+function pick(t) {
+  tabs.forEach(x => x.classList.toggle('on', x === t));
+  $('#about').textContent = t.dataset.about;
+  const slot = $('#slot'); slot.innerHTML = '';
+  const w = document.createElement('elevenlabs-convai');
+  w.setAttribute('agent-id', t.dataset.id);
+  slot.appendChild(w);
+}
+tabs.forEach(t => t.onclick = () => pick(t));
+pick(tabs[0]);
+</script>
 </body></html>
