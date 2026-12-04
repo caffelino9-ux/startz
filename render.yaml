@@ -1,0 +1,25 @@
+# Render blueprint for the STARTZ demo (free plan).
+# WARNING: the free plan has no persistent disk. Sellers, products and photos are
+# erased whenever the service restarts or sleeps. Use for demos only.
+services:
+  - type: web
+    name: startz
+    runtime: node
+    plan: free
+    rootDir: startz
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/meta
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@startz.local
+      - key: ADMIN_PASSWORD
+        sync: false   # you type this in the Render dashboard (12+ characters)
+      - key: TRIAL_DAYS
+        value: "30"

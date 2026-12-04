@@ -11,11 +11,20 @@ const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = process.env.PORT || 3000;
-const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
+const BASE_URL = process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`; // Render sets RENDER_EXTERNAL_URL itself
 const PLATFORM_FEE = { amount: 69, months: 2 }; // intro price from the idea doc; easy to change
 const TRIAL_DAYS = parseInt(process.env.TRIAL_DAYS ?? '30', 10); // free days given when a brand is first approved (0 = no trial)
 const RESET_MINUTES = 60;
 const CATEGORIES = ['Fashion', 'Jewellery', 'Food', 'Skincare', 'Art & Craft', 'Accessories', 'Home & Decor', 'Other'];
+
+// Safety check: in production, refuse to start with weak or missing secrets
+if (process.env.NODE_ENV === 'production') {
+  const problems = [];
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) problems.push('SESSION_SECRET must be set (32+ characters)');
+  if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12 || process.env.ADMIN_PASSWORD === 'admin12345') problems.push('ADMIN_PASSWORD must be set (12+ characters)');
+  if (/localhost|127\.0\.0\.1/.test(BASE_URL)) problems.push('BASE_URL must be your real public address (QR codes use it)');
+  if (problems.length) { console.error('Refusing to start:\n - ' + problems.join('\n - ')); process.exit(1); }
+} else if (!process.env.SESSION_SECRET) console.warn('Warning: SESSION_SECRET not set. Everyone is logged out on each restart. Use npm start with a .env file.');
 
 const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data'); // on a host, point this at the persistent disk
 const uploadDir = path.join(dataDir, 'uploads');
